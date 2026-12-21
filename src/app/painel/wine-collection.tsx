@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ADEGA_LOCATIONS, PENDING_LOCATION } from "../adega-locations";
+import { BEVERAGE_FILTERS, BEVERAGE_TYPES } from "../adega-beverage-types";
 
 export type CollectionWine = {
   id: string; name: string; winery: string | null; vintage: number | null; country: string | null; wine_type: string | null; location: string | null;
@@ -11,7 +12,7 @@ export type CollectionWine = {
 
 type CartItem = { wineId: string; quantity: number };
 type Sort = "most-issued" | "lowest-price" | "highest-price";
-type TypeFilter = "all" | "tinto" | "branco" | "espumante";
+type TypeFilter = (typeof BEVERAGE_FILTERS)[number]["value"];
 type QuickAction = { wine: CollectionWine; mode: "entrada" | "note" } | null;
 type EditData = { name: string; winery: string; vintage: string; grape: string; type: string; country: string; volumeMl: string; referencePrice: string; location: string; notes: string };
 
@@ -47,7 +48,7 @@ export function WineCollection({ wines, canOperate, canArchive }: { wines: Colle
 
   const filtered = useMemo(() => wines.filter((wine) =>
     `${wine.name} ${wine.wine_type || ""} ${wine.location || ""}`.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))
-    && (typeFilter === "all" || (wine.wine_type || "").toLocaleLowerCase("pt-BR").includes(typeFilter))
+    && (typeFilter === "all" || (wine.wine_type || "").trim().toLocaleLowerCase("pt-BR") === typeFilter)
     && (locationFilter === "all" || wine.location === locationFilter),
   ).sort((a, b) => {
     if (sort === "most-issued") return b.quantity_out - a.quantity_out;
@@ -151,7 +152,7 @@ export function WineCollection({ wines, canOperate, canArchive }: { wines: Colle
         <label>Ordenar<select value={sort} onChange={(event) => setSort(event.target.value as Sort)}><option value="highest-price">Maior preço</option><option value="lowest-price">Menor preço</option><option value="most-issued">Mais retirados</option></select></label>
       </div>
     </div>
-    <div className="type-filters" aria-label="Filtrar por tipo"><span>Tipo</span>{(["all", "tinto", "branco", "espumante"] as TypeFilter[]).map((type) => <button type="button" className={typeFilter === type ? "active" : ""} key={type} onClick={() => setTypeFilter(type)}>{type === "all" ? "Todos" : type[0].toUpperCase() + type.slice(1)}</button>)}</div>
+    <div className="type-filters" aria-label="Filtrar por tipo"><span>Tipo</span>{BEVERAGE_FILTERS.map((type) => <button type="button" className={typeFilter === type.value ? "active" : ""} aria-pressed={typeFilter === type.value} key={type.value} onClick={() => setTypeFilter(type.value)}>{type.label}</button>)}</div>
     <div className="collection-layout"><div className="wine-grid">{filtered.length ? filtered.map((wine) => {
       const source = imageSource(wine); const added = cart.some((item) => item.wineId === wine.id);
       return <article className="wine-card" key={wine.id}><div className="wine-card-image">{source ? <img src={source} alt={`Garrafa ${wine.name}`} /> : <span>Sem foto</span>}{wine.current_stock <= 0 && <b>Esgotado</b>}</div>
@@ -167,6 +168,6 @@ export function WineCollection({ wines, canOperate, canArchive }: { wines: Colle
       <label className="quick-note">Observação<textarea value={quickNote} onChange={(event) => setQuickNote(event.target.value)} placeholder={quickAction.mode === "entrada" ? "Opcional" : "Ex.: condição da garrafa, compra ou ocorrência"} /></label>
       <button type="button" onClick={submitQuickAction} disabled={saving}>{saving ? "Registrando..." : quickAction.mode === "entrada" ? "Confirmar entrada" : "Salvar observação"}</button><button className="quiet-button" type="button" onClick={() => setQuickAction(null)}>Cancelar</button>{quickMessage && <small>{quickMessage}</small>}
     </section></div>}
-    {editing && editData && <div className="edit-modal" role="dialog" aria-modal="true" aria-label="Editar dados da garrafa"><section className="edit-card"><div className="edit-heading"><div><p>EDITAR GARRAFA</p><h3>{editing.name}</h3></div><button type="button" onClick={() => setEditing(null)}>Fechar</button></div><div className="edit-grid"><label>Nome<input value={editData.name} onChange={(event) => changeEdit("name", event.target.value)} /></label><label>Safra<input type="number" min="1800" max="2100" value={editData.vintage} onChange={(event) => changeEdit("vintage", event.target.value)} /></label><label>Tipo<select value={editData.type} onChange={(event) => changeEdit("type", event.target.value)}><option value="">Selecione</option><option value="Tinto">Tinto</option><option value="Branco">Branco</option><option value="Espumante">Espumante</option><option value="Rosé">Rosé</option><option value="Fortificado">Fortificado</option></select></label><label>Volume (ml)<input type="number" min="1" value={editData.volumeMl} onChange={(event) => changeEdit("volumeMl", event.target.value)} /></label><label>Preço de referência<input type="number" min="0" step="0.01" value={editData.referencePrice} onChange={(event) => changeEdit("referencePrice", event.target.value)} /></label><label>Adega<select required value={editData.location} onChange={(event) => changeEdit("location", event.target.value)}>{editData.location === PENDING_LOCATION && <option value={PENDING_LOCATION} disabled>Atribua uma adega</option>}{ADEGA_LOCATIONS.map((location) => <option value={location} key={location}>{location}</option>)}</select></label><label className="edit-notes">Observações<textarea value={editData.notes} onChange={(event) => changeEdit("notes", event.target.value)} /></label></div><div className="edit-actions"><button className="save-edit" type="button" onClick={saveEdit} disabled={saving}>{saving ? "Salvando..." : "Salvar alterações"}</button>{canArchive && <button className="delete-bottle" type="button" onClick={archiveBottle} disabled={saving}>Arquivar garrafa</button>}</div>{editMessage && <p className="edit-message">{editMessage}</p>}</section></div>}
+    {editing && editData && <div className="edit-modal" role="dialog" aria-modal="true" aria-label="Editar dados da garrafa"><section className="edit-card"><div className="edit-heading"><div><p>EDITAR GARRAFA</p><h3>{editing.name}</h3></div><button type="button" onClick={() => setEditing(null)}>Fechar</button></div><div className="edit-grid"><label>Nome<input value={editData.name} onChange={(event) => changeEdit("name", event.target.value)} /></label><label>Safra<input type="number" min="1800" max="2100" value={editData.vintage} onChange={(event) => changeEdit("vintage", event.target.value)} /></label><label>Tipo<select value={editData.type} onChange={(event) => changeEdit("type", event.target.value)}><option value="">Selecione</option>{BEVERAGE_TYPES.map((type) => <option value={type} key={type}>{type}</option>)}</select></label><label>Volume (ml)<input type="number" min="1" value={editData.volumeMl} onChange={(event) => changeEdit("volumeMl", event.target.value)} /></label><label>Preço de referência<input type="number" min="0" step="0.01" value={editData.referencePrice} onChange={(event) => changeEdit("referencePrice", event.target.value)} /></label><label>Adega<select required value={editData.location} onChange={(event) => changeEdit("location", event.target.value)}>{editData.location === PENDING_LOCATION && <option value={PENDING_LOCATION} disabled>Atribua uma adega</option>}{ADEGA_LOCATIONS.map((location) => <option value={location} key={location}>{location}</option>)}</select></label><label className="edit-notes">Observações<textarea value={editData.notes} onChange={(event) => changeEdit("notes", event.target.value)} /></label></div><div className="edit-actions"><button className="save-edit" type="button" onClick={saveEdit} disabled={saving}>{saving ? "Salvando..." : "Salvar alterações"}</button>{canArchive && <button className="delete-bottle" type="button" onClick={archiveBottle} disabled={saving}>Arquivar garrafa</button>}</div>{editMessage && <p className="edit-message">{editMessage}</p>}</section></div>}
   </section>;
 }

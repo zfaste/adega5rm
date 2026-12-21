@@ -13,12 +13,15 @@ begin
 end $$;
 
 alter table public.wines
+  drop constraint if exists wines_location_three_adegas_check;
+
+alter table public.wines
   add constraint wines_location_three_adegas_check
   check (location in ('Adega 1', 'Adega 2', 'Adega 5º B Sup', 'Localização a confirmar'));
 
 drop index if exists public.wines_user_name_vintage_unique;
 
-create unique index wines_institution_name_vintage_location_unique
+create unique index if not exists wines_institution_name_vintage_location_unique
   on public.wines (institution_id, lower(btrim(name)), coalesce(vintage, 0), lower(btrim(location)))
   where archived_at is null;
 

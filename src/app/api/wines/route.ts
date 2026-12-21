@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdegaLocation } from "../../adega-locations";
 
 const url = process.env.SUPABASE_URL!;
 const key = process.env.SUPABASE_PUBLISHABLE_KEY!;
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
       const volume = number(payload.volumeMl);
       const vintage = number(payload.vintage);
       if (session.role === "viewer") return NextResponse.json({ error: "Seu perfil é somente para consulta." }, { status: 403 });
-      if (!text(payload.name) || !text(payload.location) || (price !== null && !Number.isFinite(price)) || (volume !== null && (!Number.isInteger(volume) || volume <= 0)) || (vintage !== null && (!Number.isInteger(vintage) || vintage < 1800 || vintage > 2100))) return NextResponse.json({ error: "Confira o nome, localização, preço, volume e safra informados." }, { status: 400 });
+      if (!text(payload.name) || !isAdegaLocation(String(payload.location ?? "").trim()) || (price !== null && !Number.isFinite(price)) || (volume !== null && (!Number.isInteger(volume) || volume <= 0)) || (vintage !== null && (!Number.isInteger(vintage) || vintage < 1800 || vintage > 2100))) return NextResponse.json({ error: "Confira o nome, a adega oficial, o preço, o volume e a safra informados." }, { status: 400 });
       const update = await fetch(`${url}/rest/v1/wines?id=eq.${encodeURIComponent(wineId)}`, {
         method: "PATCH", headers: { ...headersAuth, Prefer: "return=representation" },
         body: JSON.stringify({ name: text(payload.name), winery: text(payload.winery), vintage, grape_variety: text(payload.grape), wine_type: text(payload.type), country: text(payload.country), volume_ml: volume, reference_price: price, location: text(payload.location), history_notes: text(payload.notes) }),
@@ -89,7 +90,7 @@ export async function POST(request: NextRequest) {
       return Number.isFinite(parsed) ? parsed : null;
     };
     const quantity = toInteger(data.get("quantity")); const minimumStock = toInteger(data.get("minimumStock")); const location = String(data.get("location") || "").trim();
-    if (!name || !location || quantity === null || quantity < 0 || minimumStock === null || minimumStock < 0) return NextResponse.json({ error: "Informe nome, localização e quantidade válidos." }, { status: 400 });
+    if (!name || !isAdegaLocation(location) || quantity === null || quantity < 0 || minimumStock === null || minimumStock < 0) return NextResponse.json({ error: "Informe nome, uma das três adegas oficiais e quantidade válida." }, { status: 400 });
     const photo = data.get("photo"); let imagePath: string | null = null;
     if (photo instanceof File && photo.size > 0) {
       if (!["image/jpeg", "image/png", "image/webp"].includes(photo.type) || photo.size > 5 * 1024 * 1024) return NextResponse.json({ error: "A foto deve ser JPG, PNG ou WebP de até 5 MB." }, { status: 400 });

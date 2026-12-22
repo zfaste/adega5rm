@@ -7,12 +7,13 @@ import { WineCatalog } from "./wine-catalog";
 import { WineImporter } from "./wine-importer";
 import { Movement, MovementReport } from "./movement-report";
 import { DashboardInsights } from "./dashboard-insights";
+import { ShipmentFollowups } from "./shipment-followups";
 import { ADEGA_LOCATIONS, PENDING_LOCATION } from "../adega-locations";
 
 type Wine = CollectionWine & { unit_value: number | null; initial_quantity: number; quantity_out: number; current_stock: number; minimum_stock: number; history_notes: string | null };
 type Role = "admin" | "operator" | "viewer";
-type Tab = "dashboard" | "acervo" | "cadastro" | "movimentacoes" | "relacao";
-const navItems: Array<{ id: Tab; label: string }> = [{ id: "dashboard", label: "Painel" }, { id: "acervo", label: "Acervo visual" }, { id: "cadastro", label: "Cadastrar garrafa" }, { id: "movimentacoes", label: "Movimentações" }, { id: "relacao", label: "Relação de garrafas" }];
+type Tab = "dashboard" | "acervo" | "cadastro" | "movimentacoes" | "relacao" | "envios";
+const navItems: Array<{ id: Tab; label: string }> = [{ id: "dashboard", label: "Painel" }, { id: "acervo", label: "Acervo visual" }, { id: "cadastro", label: "Cadastrar garrafa" }, { id: "movimentacoes", label: "Movimentações" }, { id: "relacao", label: "Relação de garrafas" }, { id: "envios", label: "Acompanhamento de envios" }];
 
 function Icon({ name }: { name: "menu" | "close" | "dashboard" | "archive" | "plus" | "list" | "movements" | "logout" | "gabinete" }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -27,8 +28,8 @@ function Icon({ name }: { name: "menu" | "close" | "dashboard" | "archive" | "pl
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path {...common} d="M9 6h11M9 12h11M9 18h11" /><circle {...common} cx="4" cy="6" r="1" /><circle {...common} cx="4" cy="12" r="1" /><circle {...common} cx="4" cy="18" r="1" /></svg>;
 }
 const tabIcon = (tab: Tab) => tab === "dashboard" ? "dashboard" : tab === "acervo" ? "archive" : tab === "cadastro" ? "plus" : tab === "movimentacoes" ? "movements" : "list";
-const eyebrow = (tab: Tab) => tab === "dashboard" ? "VISÃO GERAL" : tab === "acervo" ? "ACERVO VISUAL" : tab === "cadastro" ? "CATÁLOGO INTELIGENTE" : tab === "movimentacoes" ? "CONTROLE OPERACIONAL" : "CONTROLE DE ESTOQUE";
-const heading = (tab: Tab) => tab === "dashboard" ? "Painel da Adega" : tab === "acervo" ? "Garrafas em adega" : tab === "cadastro" ? "Cadastrar garrafa" : tab === "movimentacoes" ? "Entradas e saídas" : "Relação de garrafas";
+const eyebrow = (tab: Tab) => tab === "dashboard" ? "VISÃO GERAL" : tab === "acervo" ? "ACERVO VISUAL" : tab === "cadastro" ? "CATÁLOGO INTELIGENTE" : tab === "movimentacoes" ? "CONTROLE OPERACIONAL" : tab === "envios" ? "LOGÍSTICA" : "CONTROLE DE ESTOQUE";
+const heading = (tab: Tab) => tab === "dashboard" ? "Painel da Adega" : tab === "acervo" ? "Garrafas em adega" : tab === "cadastro" ? "Cadastrar garrafa" : tab === "movimentacoes" ? "Entradas e saídas" : tab === "envios" ? "Acompanhamento de envios" : "Relação de garrafas";
 
 export function PanelTabs({ wines, movements, totalStock, lowStock, totalValue, role }: { wines: Wine[]; movements: Movement[]; totalStock: number; lowStock: number; totalValue: number; role: Role }) {
   const router = useRouter(); const searchParams = useSearchParams(); const [menuOpen, setMenuOpen] = useState(false); const [relationLocation, setRelationLocation] = useState("all");
@@ -51,6 +52,7 @@ export function PanelTabs({ wines, movements, totalStock, lowStock, totalValue, 
       {tab === "acervo" && <WineCollection wines={wines} canOperate={canOperate} canArchive={isAdmin} />}
       {tab === "cadastro" && canOperate && <><WineCatalog initialOpen hideToggle />{!wines.length && <section className="import-box"><div><p>IMPORTAÇÃO INICIAL</p><h2>Carregue seu estoque atual</h2><span>Use o CSV exportado da planilha. O sistema valida os totais antes de gravar os dados.</span></div><WineImporter /></section>}</>}
       {tab === "movimentacoes" && <MovementReport movements={movements} />}
+      {tab === "envios" && <ShipmentFollowups canOperate={canOperate} />}
       {tab === "relacao" && <section className="wine-list"><div className="section-heading"><div><p>CONTROLE DE ESTOQUE</p><h2>Relação de garrafas</h2></div><label className="relation-location-filter">Adega<select value={relationLocation} onChange={(event) => setRelationLocation(event.target.value)}><option value="all">Todas as adegas</option>{ADEGA_LOCATIONS.map((location) => <option value={location} key={location}>{location}</option>)}<option value={PENDING_LOCATION}>Localização pendente</option></select></label><span>{relationWines.length ? `${relationWines.length} registros exibidos` : "Nenhum registro encontrado"}</span></div><div className="table-wrap"><table><thead><tr><th>Garrafa</th><th>Nome</th><th>Adega</th><th>Valor de referência</th><th>Quantidade inicial</th><th>Saídas históricas</th><th>Em adega</th><th>Status</th><th>Observações</th></tr></thead><tbody>{relationWines.length ? relationWines.map((wine) => { const image = wine.image_path ? `/api/wine-image?path=${encodeURIComponent(wine.image_path)}` : wine.image_url ? `/api/wine-image?url=${encodeURIComponent(wine.image_url)}` : null; const price = wine.reference_price ?? wine.unit_value; const low = wine.current_stock <= wine.minimum_stock; return <tr key={wine.id}><td>{image ? <img className="table-bottle" src={image} alt={`Garrafa ${wine.name}`} /> : <span className="table-bottle empty">—</span>}</td><td><strong>{wine.name}</strong></td><td>{wine.location || "A definir"}</td><td>{price !== null ? price.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "Não informado"}</td><td>{wine.initial_quantity}</td><td>{wine.quantity_out}</td><td>{wine.current_stock}</td><td><span className={low ? "stock-tag low" : "stock-tag"}>{low ? `Atenção (mín. ${wine.minimum_stock})` : "Disponível"}</span></td><td>{wine.history_notes ? <details><summary>Ver</summary><p>{wine.history_notes}</p></details> : "-"}</td></tr>; }) : <tr><td colSpan={9}><div className="empty-state"><strong>Nenhuma garrafa cadastrada</strong><span>Use o cadastro de garrafas para adicionar o primeiro item.</span></div></td></tr>}</tbody></table></div></section>}
     </section>
   </main>;

@@ -23,16 +23,18 @@ export default async function Painel() {
   const [membership] = memberResponse.ok ? await memberResponse.json() as Array<{ institution_id: string; role: "admin" | "operator" | "viewer" }> : [];
   if (!membership) redirect("/");
 
-  const response = await fetch(
-    `${url}/rest/v1/wines?select=id,name,winery,vintage,grape_variety,country,wine_type,volume_ml,reference_price,unit_value,location,minimum_stock,initial_quantity,quantity_out,current_stock,history_notes,image_url,image_path,archived_at&institution_id=eq.${encodeURIComponent(membership.institution_id)}&order=name.asc`,
-    { headers: { apikey: key, Authorization: `Bearer ${token}` }, cache: "no-store" },
-  );
+  const [response, movementResponse] = await Promise.all([
+    fetch(
+      `${url}/rest/v1/wines?select=id,name,winery,vintage,grape_variety,country,wine_type,volume_ml,reference_price,unit_value,location,minimum_stock,initial_quantity,quantity_out,current_stock,history_notes,image_url,image_path,archived_at&institution_id=eq.${encodeURIComponent(membership.institution_id)}&order=name.asc`,
+      { headers: { apikey: key, Authorization: `Bearer ${token}` }, cache: "no-store" },
+    ),
+    fetch(
+      `${url}/rest/v1/wine_movements?select=id,wine_id,kind,quantity,note,guide_reference,occurred_at&institution_id=eq.${encodeURIComponent(membership.institution_id)}&order=occurred_at.desc`,
+      { headers: { apikey: key, Authorization: `Bearer ${token}` }, cache: "no-store" },
+    ),
+  ]);
   const allWines: Wine[] = response.ok ? await response.json() : [];
   const wines = allWines.filter((wine) => !wine.archived_at);
-  const movementResponse = await fetch(
-    `${url}/rest/v1/wine_movements?select=id,wine_id,kind,quantity,note,guide_reference,occurred_at&institution_id=eq.${encodeURIComponent(membership.institution_id)}&order=occurred_at.desc`,
-    { headers: { apikey: key, Authorization: `Bearer ${token}` }, cache: "no-store" },
-  );
   const wineDetails = new Map(allWines.map((wine) => [wine.id, { name: wine.name, location: wine.location, image: wine.image_path ? `/api/wine-image?path=${encodeURIComponent(wine.image_path)}` : wine.image_url ? `/api/wine-image?url=${encodeURIComponent(wine.image_url)}` : null }]));
   const movements: Movement[] = movementResponse.ok ? (await movementResponse.json()).map((movement: { id: string; wine_id: string; kind: "entrada" | "saida"; quantity: number; note: string | null; guide_reference: string | null; occurred_at: string }) => ({ id: movement.id, wineName: wineDetails.get(movement.wine_id) ? `${wineDetails.get(movement.wine_id)!.name} · ${wineDetails.get(movement.wine_id)!.location || "Local não informado"}` : "Garrafa removida", wineImage: wineDetails.get(movement.wine_id)?.image || null, kind: movement.kind, quantity: movement.quantity, note: movement.note, guideReference: movement.guide_reference, occurredAt: movement.occurred_at })) : [];
   const totals = wines.reduce((result, wine) => ({

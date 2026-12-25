@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   const s = await session(request);
   if (!s) return NextResponse.json({ error: "Sessão expirada. Entre novamente." }, { status: 401 });
   const [shipments, updates] = await Promise.all([
-    fetch(`${url}/rest/v1/shipment_followups?select=*&institution_id=eq.${encodeURIComponent(s.institution)}&order=created_at.desc`, { headers: s.headers, cache: "no-store" }),
+    fetch(`${url}/rest/v1/shipment_followups?select=*&deleted_at=is.null&institution_id=eq.${encodeURIComponent(s.institution)}&order=created_at.desc`, { headers: s.headers, cache: "no-store" }),
     fetch(`${url}/rest/v1/shipment_updates?select=*&institution_id=eq.${encodeURIComponent(s.institution)}&order=occurred_on.desc,created_at.desc`, { headers: s.headers, cache: "no-store" }),
   ]);
   if (!shipments.ok || !updates.ok) return NextResponse.json({ error: "Não foi possível carregar os acompanhamentos." }, { status: 500 });
@@ -35,13 +35,18 @@ export async function POST(request: NextRequest) {
   const text = (v: unknown) => typeof v === "string" ? v.trim() : "";
   const headers = { ...s.headers, "Content-Type": "application/json", Prefer: "return=representation" };
   let path: string; let method = "POST"; let body: object;
-  if (data.action === "update" || data.action === "create") {
+  if (data.action === "delete") {
+    const id = text(data.id);
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "Envio inválido." }, { status: 400 });
+    path = `shipment_followups?id=eq.${encodeURIComponent(id)}&deleted_at=is.null&institution_id=eq.${encodeURIComponent(s.institution)}`;
+    method = "PATCH"; body = { deleted_at: new Date().toISOString() };
+  } else if (data.action === "update" || data.action === "create") {
     const destination = text(data.destination), contact = text(data.contact), transport = text(data.transport), notes = text(data.notes), status = text(data.status);
     const wine_quantity = Number(data.wine_quantity), spirit_quantity = Number(data.spirit_quantity);
     if (!destination || destination.length > 200 || contact.length > 300 || transport.length > 300 || notes.length > 3000 || !statuses.includes(status) || !Number.isSafeInteger(wine_quantity) || wine_quantity < 0 || !Number.isSafeInteger(spirit_quantity) || spirit_quantity < 0 || wine_quantity > 2147483647 || spirit_quantity > 2147483647) return NextResponse.json({ error: "Confira os campos e as quantidades informadas." }, { status: 400 });
     if (data.action === "update") {
       if (!/^[0-9a-f-]{36}$/i.test(text(data.id))) return NextResponse.json({ error: "Envio inválido." }, { status: 400 });
-      path = `shipment_followups?id=eq.${encodeURIComponent(data.id)}&institution_id=eq.${encodeURIComponent(s.institution)}`; method = "PATCH";
+      path = `shipment_followups?id=eq.${encodeURIComponent(data.id)}&deleted_at=is.null&institution_id=eq.${encodeURIComponent(s.institution)}`; method = "PATCH";
       body = { destination, contact, transport, notes, status, wine_quantity, spirit_quantity };
     } else { path = "shipment_followups"; body = { institution_id: s.institution, destination, contact, transport, notes, status, wine_quantity, spirit_quantity }; }
   } else if (data.action === "event") {

@@ -33,7 +33,7 @@ export async function createSupplyOrderPdf(order: Order, items: Item[]) {
   y += 9;
   const columns = order.model === "two" ? 2 : 1;
   const half = Math.ceil(items.length / columns); const rowCount = Math.max(6, half); let index = 0;
-  const tableHeader = () => { const cw = width / columns; for (let col=0; col<columns; col++) { const x=left+col*cw; pdf.setFillColor(236); pdf.rect(x,y,cw,7,"FD"); pdf.line(x+cw-20,y,x+cw-20,y+7); pdf.setFont("helvetica","bold"); pdf.setFontSize(9); pdf.text("RÓTULO",x+2,y+4.8); pdf.text("QUANT",x+cw-10,y+4.8,{align:"center"}); } y+=7; };
+  const tableHeader = () => { const cw = width / columns; for (let col=0; col<columns; col++) { const x=left+col*cw; pdf.setFillColor(236,236,236); pdf.rect(x,y,cw,7,"FD"); pdf.line(x+cw-20,y,x+cw-20,y+7); pdf.setFont("helvetica","bold"); pdf.setFontSize(9); pdf.text("RÓTULO",x+2,y+4.8); pdf.text("QUANT",x+cw-10,y+4.8,{align:"center"}); } y+=7; };
   tableHeader();
   while (index < rowCount) {
     const cw = width / columns;
@@ -45,7 +45,7 @@ export async function createSupplyOrderPdf(order: Order, items: Item[]) {
     y += rowHeight; index++;
   }
   if (y + 7 > 225) newPage();
-  pdf.setFillColor(224); pdf.rect(left,y,width,7,"FD"); pdf.setFont("helvetica","bold"); pdf.setFontSize(9); pdf.text(`TOTAL: ${items.reduce((sum,item)=>sum+item.quantity,0)}`,105,y+4.8,{align:"center"}); y+=12;
+  pdf.setFillColor(224,224,224); pdf.rect(left,y,width,7,"FD"); pdf.setFont("helvetica","bold"); pdf.setFontSize(9); pdf.text(`TOTAL: ${items.reduce((sum,item)=>sum+item.quantity,0)}`,105,y+4.8,{align:"center"}); y+=12;
   const notes: string[] = pdf.splitTextToSize(order.observations || " ", width-6);
   do {
     if (y + 28 > 235) newPage();
@@ -56,7 +56,7 @@ export async function createSupplyOrderPdf(order: Order, items: Item[]) {
   } while(notes.length);
   if (y + 24 > 245) newPage();
   pdf.line(25,y+8,95,y+8);pdf.line(115,y+8,185,y+8);pdf.setFont("helvetica","bold");pdf.setFontSize(9);pdf.text("Gabinete da 5ª Região Militar",60,y+13,{align:"center"});pdf.text("Ciente: 5º B Sup",150,y+13,{align:"center"});
-  pdf.setFillColor(242);pdf.rect(left,264,width,20,"FD");pdf.setFont("helvetica","bold");pdf.text("A SER PREENCHIDO PELO 5º B SUP",105,268,{align:"center"});pdf.setFont("helvetica","normal");pdf.text("Material repassado por meio da seguinte Guia de Fornecimento:",105,274,{align:"center"});pdf.setFont("helvetica","bold");pdf.text("GT Nº: __________    Data: ____ / ____ / ________",105,279,{align:"center"});
+  pdf.setFillColor(242,242,242);pdf.rect(left,264,width,20,"FD");pdf.setFont("helvetica","bold");pdf.text("A SER PREENCHIDO PELO 5º B SUP",105,268,{align:"center"});pdf.setFont("helvetica","normal");pdf.text("Material repassado por meio da seguinte Guia de Fornecimento:",105,274,{align:"center"});pdf.setFont("helvetica","bold");pdf.text("GT Nº: __________    Data: ____ / ____ / ________",105,279,{align:"center"});
   pdf.save(`ordem-fornecimento-${order.order_number.replace(/[^a-zA-Z0-9_-]/g,"-")}-${order.order_year}.pdf`);
 }
 

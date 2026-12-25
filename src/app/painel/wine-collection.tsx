@@ -45,6 +45,7 @@ export function WineCollection({ wines, canOperate, canArchive }: { wines: Colle
   const [editing, setEditing] = useState<CollectionWine | null>(null);
   const [editData, setEditData] = useState<EditData | null>(null);
   const [editMessage, setEditMessage] = useState("");
+  const [editPhoto, setEditPhoto] = useState<File | null>(null);
 
   const filtered = useMemo(() => wines.filter((wine) =>
     `${wine.name} ${wine.wine_type || ""} ${wine.location || ""}`.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))
@@ -91,7 +92,7 @@ export function WineCollection({ wines, canOperate, canArchive }: { wines: Colle
     setQuickAction({ wine, mode }); setQuickQuantity("1"); setQuickNote(""); setQuickMessage("");
   };
   const openEditor = (wine: CollectionWine) => {
-    setEditing(wine);
+    setEditing(wine); setEditPhoto(null);
     setEditData({ name: wine.name, winery: wine.winery || "", vintage: wine.vintage ? String(wine.vintage) : "", grape: wine.grape_variety || "", type: wine.wine_type || "", country: wine.country || "", volumeMl: wine.volume_ml ? String(wine.volume_ml) : "", referencePrice: wine.reference_price !== null ? String(wine.reference_price) : "", location: wine.location || "", notes: wine.history_notes || "" });
     setEditMessage("");
   };
@@ -101,9 +102,14 @@ export function WineCollection({ wines, canOperate, canArchive }: { wines: Colle
     if (!editData.location.trim()) return setEditMessage("Informe a localização da garrafa.");
     setSaving(true); setEditMessage("");
     const response = await fetch("/api/wines", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "update", wineId: editing.id, ...editData }) });
-    const data = await response.json(); setSaving(false);
-    if (!response.ok) return setEditMessage(data.error || "Não foi possível atualizar a garrafa.");
-    setEditMessage(data.message); setTimeout(() => window.location.reload(), 600);
+    const data = await response.json();
+    if (!response.ok) { setSaving(false); return setEditMessage(data.error || "Não foi possível atualizar a garrafa."); }
+    if (editPhoto) {
+      const form = new FormData(); form.set("photo", editPhoto); form.set("wineId", editing.id);
+      try { const upload = await fetch("/api/wine-image", { method: "POST", body: form }); const result = await upload.json(); if (!upload.ok) { setSaving(false); return setEditMessage(`Dados salvos, mas a foto não foi salva: ${result.error || "tente novamente"}`); } }
+      catch { setSaving(false); return setEditMessage("Dados salvos, mas a foto não foi salva. Tente novamente."); }
+    }
+    setEditMessage("Alterações salvas."); setTimeout(() => window.location.reload(), 600);
   };
   const archiveBottle = async () => {
     if (!editing || !window.confirm(`Arquivar “${editing.name}”? Ela sairá do acervo ativo, mas todo o histórico será preservado.`)) return;
@@ -168,6 +174,6 @@ export function WineCollection({ wines, canOperate, canArchive }: { wines: Colle
       <label className="quick-note">Observação<textarea value={quickNote} onChange={(event) => setQuickNote(event.target.value)} placeholder={quickAction.mode === "entrada" ? "Opcional" : "Ex.: condição da garrafa, compra ou ocorrência"} /></label>
       <button type="button" onClick={submitQuickAction} disabled={saving}>{saving ? "Registrando..." : quickAction.mode === "entrada" ? "Confirmar entrada" : "Salvar observação"}</button><button className="quiet-button" type="button" onClick={() => setQuickAction(null)}>Cancelar</button>{quickMessage && <small>{quickMessage}</small>}
     </section></div>}
-    {editing && editData && <div className="edit-modal" role="dialog" aria-modal="true" aria-label="Editar dados da garrafa"><section className="edit-card"><div className="edit-heading"><div><p>EDITAR GARRAFA</p><h3>{editing.name}</h3></div><button type="button" onClick={() => setEditing(null)}>Fechar</button></div><div className="edit-grid"><label>Nome<input value={editData.name} onChange={(event) => changeEdit("name", event.target.value)} /></label><label>Safra<input type="number" min="1800" max="2100" value={editData.vintage} onChange={(event) => changeEdit("vintage", event.target.value)} /></label><label>Tipo<select value={editData.type} onChange={(event) => changeEdit("type", event.target.value)}><option value="">Selecione</option>{BEVERAGE_TYPES.map((type) => <option value={type} key={type}>{type}</option>)}</select></label><label>Volume (ml)<input type="number" min="1" value={editData.volumeMl} onChange={(event) => changeEdit("volumeMl", event.target.value)} /></label><label>Preço de referência<input type="number" min="0" step="0.01" value={editData.referencePrice} onChange={(event) => changeEdit("referencePrice", event.target.value)} /></label><label>Adega<select required value={editData.location} onChange={(event) => changeEdit("location", event.target.value)}>{editData.location === PENDING_LOCATION && <option value={PENDING_LOCATION} disabled>Atribua uma adega</option>}{ADEGA_LOCATIONS.map((location) => <option value={location} key={location}>{location}</option>)}</select></label><label className="edit-notes">Observações<textarea value={editData.notes} onChange={(event) => changeEdit("notes", event.target.value)} /></label></div><div className="edit-actions"><button className="save-edit" type="button" onClick={saveEdit} disabled={saving}>{saving ? "Salvando..." : "Salvar alterações"}</button>{canArchive && <button className="delete-bottle" type="button" onClick={archiveBottle} disabled={saving}>Arquivar garrafa</button>}</div>{editMessage && <p className="edit-message">{editMessage}</p>}</section></div>}
+    {editing && editData && <div className="edit-modal" role="dialog" aria-modal="true" aria-label="Editar dados da garrafa"><section className="edit-card"><div className="edit-heading"><div><p>EDITAR GARRAFA</p><h3>{editing.name}</h3></div><button type="button" onClick={() => setEditing(null)}>Fechar</button></div><div className="edit-grid"><label>Nome<input value={editData.name} onChange={(event) => changeEdit("name", event.target.value)} /></label><label>Safra<input type="number" min="1800" max="2100" value={editData.vintage} onChange={(event) => changeEdit("vintage", event.target.value)} /></label><label>Tipo<select value={editData.type} onChange={(event) => changeEdit("type", event.target.value)}><option value="">Selecione</option>{BEVERAGE_TYPES.map((type) => <option value={type} key={type}>{type}</option>)}</select></label><label>Volume (ml)<input type="number" min="1" value={editData.volumeMl} onChange={(event) => changeEdit("volumeMl", event.target.value)} /></label><label>Preço de referência<input type="number" min="0" step="0.01" value={editData.referencePrice} onChange={(event) => changeEdit("referencePrice", event.target.value)} /></label><label>Adega<select required value={editData.location} onChange={(event) => changeEdit("location", event.target.value)}>{editData.location === PENDING_LOCATION && <option value={PENDING_LOCATION} disabled>Atribua uma adega</option>}{ADEGA_LOCATIONS.map((location) => <option value={location} key={location}>{location}</option>)}</select></label><label className="edit-notes">Foto da garrafa (JPG, PNG ou WebP, até 3 MB)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setEditPhoto(event.target.files?.[0] || null)} /><small>{editPhoto ? "Nova foto selecionada; salve para aplicar." : "Selecione uma foto para adicionar ou substituir a imagem atual."}</small></label><label className="edit-notes">Observações<textarea value={editData.notes} onChange={(event) => changeEdit("notes", event.target.value)} /></label></div><div className="edit-actions"><button className="save-edit" type="button" onClick={saveEdit} disabled={saving}>{saving ? "Salvando..." : "Salvar alterações"}</button>{canArchive && <button className="delete-bottle" type="button" onClick={archiveBottle} disabled={saving}>Arquivar garrafa</button>}</div>{editMessage && <p className="edit-message">{editMessage}</p>}</section></div>}
   </section>;
 }

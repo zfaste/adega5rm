@@ -43,6 +43,8 @@ function font(pdf: jsPDF, size: number, bold = false) {
   pdf.setFontSize(size);
 }
 
+const fill = (pdf: jsPDF, gray: number) => pdf.setFillColor(gray, gray, gray);
+
 const fileName = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
 
 export async function supplyOrderPdf(order: OrderFields, source: Array<{ name: string; quantity: number }>) {
@@ -67,7 +69,7 @@ export async function supplyOrderPdf(order: OrderFields, source: Array<{ name: s
     const height = Math.max(...cells.map((lines) => lines.length)) * 4 + 3.5;
     let x = LEFT;
     cells.forEach((lines, index) => {
-      pdf.setFillColor(index % 2 ? 255 : 241);
+      fill(pdf, index % 2 ? 255 : 241);
       pdf.rect(x, y, metaWidths[index], height, "FD");
       font(pdf, 9, index % 2 === 0);
       pdf.text(lines, x + 2, y + 5);
@@ -85,7 +87,7 @@ export async function supplyOrderPdf(order: OrderFields, source: Array<{ name: s
   const tableHead = () => {
     for (let column = 0; column < columns; column += 1) {
       const x = LEFT + column * width;
-      pdf.setFillColor(236);
+      fill(pdf, 236);
       pdf.rect(x, y, width - quantityWidth, 7.5, "FD");
       pdf.rect(x + width - quantityWidth, y, quantityWidth, 7.5, "FD");
       font(pdf, 9, true);
@@ -118,7 +120,7 @@ export async function supplyOrderPdf(order: OrderFields, source: Array<{ name: s
     y += height;
   }
   if (y + 8 > 280) nextPage();
-  pdf.setFillColor(224);
+  fill(pdf, 224);
   pdf.rect(LEFT, y, WIDTH, 7.5, "FD");
   font(pdf, 9.5, true);
   pdf.text(`TOTAL: ${sum(items, (item) => item.quantity)}`, CENTER, y + 5.1, { align: "center" });
@@ -148,7 +150,7 @@ export async function supplyOrderPdf(order: OrderFields, source: Array<{ name: s
     pdf.line(Number(x) - 35, signature, Number(x) + 35, signature);
     pdf.text(String(label), Number(x), signature + 5, { align: "center" });
   });
-  pdf.setFillColor(242);
+  fill(pdf, 242);
   pdf.rect(LEFT, 264, WIDTH, 21, "FD");
   pdf.text("A SER PREENCHIDO PELO 5º B SUP", CENTER, 269.5, { align: "center" });
   font(pdf, 9);
@@ -171,10 +173,10 @@ export async function tablePdf(title: string, subtitle: string, columns: Column[
   y += 6;
   const scale = WIDTH / sum(columns, (column) => column.width);
   const widths = columns.map((column) => column.width * scale);
-  const draw = (cells: string[][], height: number, fill: number | null) => {
+  const draw = (cells: string[][], height: number, shade: number | null) => {
     let x = LEFT;
-    if (fill !== null) {
-      pdf.setFillColor(fill);
+    if (shade !== null) {
+      fill(pdf, shade);
       pdf.rect(LEFT, y, WIDTH, height, "F");
     }
     cells.forEach((lines, index) => {

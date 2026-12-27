@@ -1,4 +1,5 @@
 export type Role = "admin" | "operator" | "viewer";
+export const ROLE_LABEL: Record<Role, string> = { admin: "Administrador", operator: "Operador", viewer: "Consulta" };
 
 export type Wine = {
   id: string;

@@ -1,10 +1,12 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { ArrowLeftRight, ClipboardCheck, ExternalLink, House, Landmark, LogOut, Menu, Package, PackageMinus, Plus, Truck, Wine as WineIcon, X } from "lucide-react";
+import { ArrowLeftRight, ClipboardCheck, ExternalLink, House, Landmark, LogOut, Menu, Package, PackageMinus, Plus, Truck, UserCheck, Wine as WineIcon, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, buttonClass } from "../../components/ui";
+import { ROLE_LABEL } from "../../lib/types";
+import { Access } from "./access";
 import { BottleDialog } from "./bottle-dialog";
 import { BottleForm } from "./bottle-form";
 import { Checkout } from "./checkout";
@@ -15,20 +17,20 @@ import { Shipments } from "./shipments";
 import { Stock } from "./stock";
 import { StockCount } from "./stock-count";
 
-const NAV: Array<{ id: Tab; label: string; icon: typeof House; operator?: boolean }> = [
+const NAV: Array<{ id: Tab; label: string; icon: typeof House; operator?: boolean; admin?: boolean }> = [
   { id: "inicio", label: "Início", icon: House },
   { id: "estoque", label: "Estoque", icon: WineIcon },
   { id: "saida", label: "Nova saída", icon: PackageMinus, operator: true },
   { id: "movimentacoes", label: "Movimentações", icon: ArrowLeftRight },
   { id: "envios", label: "Envios", icon: Truck },
   { id: "conferencia", label: "Conferência", icon: ClipboardCheck, operator: true },
+  { id: "acessos", label: "Acessos", icon: UserCheck, admin: true },
 ];
 
 const EXTERNAL_SYSTEMS = [
   { href: "https://gabinete5rm.vercel.app/", label: "Gabinete", icon: Landmark },
   { href: "https://auditoria5rm.vercel.app/auth", label: "Material Carga", icon: Package },
 ];
-const ROLE_LABEL = { admin: "Administrador", operator: "Operador", viewer: "Consulta" };
 const CART_KEY = "adega:saida";
 
 const navClass =
@@ -70,7 +72,7 @@ export function Shell(data: PanelData) {
   }, [router]);
 
   const canOperate = data.role !== "viewer";
-  const nav = NAV.filter((item) => canOperate || !item.operator);
+  const nav = NAV.filter((item) => (canOperate || !item.operator) && (data.role === "admin" || !item.admin));
   const current = nav.find((item) => item.id === params.get("tab")) ?? nav[0];
   const tab = current.id;
 
@@ -92,13 +94,15 @@ export function Shell(data: PanelData) {
   });
   const openWine = data.wines.find((wine) => wine.id === openWineId);
 
+  const badges: Partial<Record<Tab, number>> = { saida: lines.length, acessos: data.pendingAccess.length };
+
   const links = (
     <nav aria-label="Navegação principal" className="space-y-1">
       {nav.map((item) => (
         <button key={item.id} type="button" className={navClass} aria-current={item.id === tab ? "page" : undefined} onClick={() => go(item.id)}>
           <item.icon className="size-[1.125rem]" aria-hidden />
           {item.label}
-          {item.id === "saida" && lines.length > 0 && <span className="ml-auto rounded-full bg-primary px-2 text-xs font-semibold leading-5 text-primary-foreground">{lines.length}</span>}
+          {badges[item.id] ? <span className="ml-auto rounded-full bg-primary px-2 text-xs font-semibold leading-5 text-primary-foreground">{badges[item.id]}</span> : null}
         </button>
       ))}
       <p className="px-3 pb-1 pt-5 text-xs font-medium text-muted-foreground">Outros sistemas</p>
@@ -188,6 +192,7 @@ export function Shell(data: PanelData) {
           {tab === "movimentacoes" && <Movements />}
           {tab === "envios" && <Shipments />}
           {tab === "conferencia" && <StockCount />}
+          {tab === "acessos" && <Access />}
         </main>
       </div>
 

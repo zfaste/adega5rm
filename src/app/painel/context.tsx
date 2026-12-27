@@ -7,8 +7,12 @@ import { errorMessage } from "../../lib/api-client";
 import type { Entry } from "../../lib/movements";
 import type { Role, Shipment, ShipmentUpdate, SupplyOrder, Wine } from "../../lib/types";
 
-export type Tab = "inicio" | "estoque" | "saida" | "movimentacoes" | "envios" | "conferencia";
-export type PanelData = { role: Role; wines: Wine[]; entries: Entry[]; orders: SupplyOrder[]; shipments: Shipment[]; shipmentUpdates: ShipmentUpdate[] };
+export type Tab = "inicio" | "estoque" | "saida" | "movimentacoes" | "envios" | "conferencia" | "acessos";
+export type PanelData = {
+  userId: string;
+  /** Cadastros que nenhum administrador analisou ainda. */
+  pendingAccess: string[];
+  role: Role; wines: Wine[]; entries: Entry[]; orders: SupplyOrder[]; shipments: Shipment[]; shipmentUpdates: ShipmentUpdate[] };
 export type Cart = Record<string, number>;
 export type CartLine = { wine: Wine; quantity: number };
 

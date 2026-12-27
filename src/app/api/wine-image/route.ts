@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     if (!response.ok) return new NextResponse(null, { status: response.status });
     const [photo] = await response.json();
     if (!photo) return new NextResponse(null, { status: 404 });
-    return new NextResponse(Buffer.from(photo.data_base64, "base64"), { headers: { "Content-Type": photo.content_type, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
+    return new NextResponse(Buffer.from(photo.data_base64, "base64"), { headers: { "Content-Type": photo.content_type, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" } });
   }
   if (!path.startsWith(`${user.id}/`)) return new NextResponse(null, { status: 403 });
 

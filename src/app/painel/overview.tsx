@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ArrowRight, CameraOff, CircleCheckBig, FileWarning, History, MapPinOff, PackageX, TrendingDown, Truck, Warehouse } from "lucide-react";
+import { AlertTriangle, ArrowRight, CameraOff, CircleCheckBig, FileWarning, History, MapPinOff, PackageX, TrendingDown, Truck, UserCheck, Warehouse } from "lucide-react";
 import { ADEGA_LOCATIONS, PENDING_LOCATION } from "../adega-locations";
 import { Badge, Button, Panel } from "../../components/ui";
 import { bottles, isLow, labels, money, number, plural, sum, wineImage, winePrice } from "../../lib/format";
@@ -9,9 +9,10 @@ import { EntryRow, missesOrder } from "./movements";
 import { shipmentTone } from "./shipments";
 
 export function Overview() {
-  const { wines, entries, shipments, go } = usePanel();
+  const { wines, entries, shipments, pendingAccess, go } = usePanel();
   const openShipments = shipments.filter((item) => item.status !== "Entregue" && item.status !== "Cancelado");
   const attention = [
+    { icon: UserCheck, count: pendingAccess.length, text: (n: number) => `${plural(n, "cadastro")} aguardando liberação`, open: () => go("acessos") },
     { icon: FileWarning, count: entries.filter(missesOrder).length, text: (n: number) => `${plural(n, "retirada")} do 5º B Sup sem ordem de fornecimento`, open: () => go("movimentacoes", { filtro: "sem-ordem" }) },
     { icon: MapPinOff, count: wines.filter((wine) => wine.location === PENDING_LOCATION).length, text: (n: number) => `${labels(n)} sem adega definida`, open: () => go("estoque", { adega: PENDING_LOCATION }) },
     { icon: TrendingDown, count: wines.filter(isLow).length, text: (n: number) => `${labels(n)} no estoque mínimo`, open: () => go("estoque", { situacao: "acabando" }) },

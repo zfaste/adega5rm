@@ -7,7 +7,7 @@ type Mode = "login" | "register" | "forgot" | "reset";
 
 const copy: Record<Mode, { title: string; description: string; button: string }> = {
   login: { title: "Entrar", description: "Use seu e-mail e senha para acessar.", button: "Entrar" },
-  register: { title: "Criar conta", description: "Você vai receber um e-mail para confirmar o cadastro.", button: "Criar conta" },
+  register: { title: "Criar conta", description: "Confirme seu e-mail e aguarde a liberação de um administrador.", button: "Criar conta" },
   forgot: { title: "Recuperar senha", description: "Informe seu e-mail para receber o link.", button: "Enviar link" },
   reset: { title: "Nova senha", description: "Escolha a nova senha da sua conta.", button: "Salvar nova senha" },
 };

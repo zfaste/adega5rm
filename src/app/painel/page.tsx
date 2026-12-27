@@ -25,8 +25,13 @@ export default async function Painel() {
     load<ShipmentUpdate>(`shipment_updates?select=id,shipment_id,occurred_on,description&${own}&order=occurred_on.desc,created_at.desc`),
   ]);
 
+  // Um cadastro novo nasce bloqueado; a primeira decisão de um administrador atualiza o updated_at.
+  const blocked = session.role === "admin" ? await load<{ user_id: string; created_at: string; updated_at: string }>(`institution_members?select=user_id,created_at,updated_at&is_active=eq.false&${own}`) : [];
+
   return (
     <Shell
+      userId={session.userId}
+      pendingAccess={blocked.filter((member) => member.updated_at === member.created_at).map((member) => member.user_id)}
       role={session.role}
       wines={allWines.filter((wine) => !wine.archived_at)}
       entries={groupMovements(movements, allWines, orders)}

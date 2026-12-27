@@ -35,14 +35,14 @@ export async function POST(request: NextRequest) {
     if (action === "login") {
       const tokens = await auth("token?grant_type=password", { email, password });
       if (!(await getSession(tokens.access_token)))
-        return NextResponse.json({ error: "Sua conta não tem acesso ativo à Adega. Fale com o administrador." }, { status: 403 });
+        return NextResponse.json({ error: "Seu acesso ainda não foi liberado. Fale com um administrador da Adega." }, { status: 403 });
       const response = NextResponse.json({ ok: true });
       setSession(response, tokens);
       return response;
     }
     if (action === "register") {
       await auth("signup", { email, password, email_redirect_to: appUrl });
-      return NextResponse.json({ ok: true, message: "Conta criada. Confirme seu e-mail para entrar." });
+      return NextResponse.json({ ok: true, message: "Conta criada. Confirme seu e-mail e aguarde a liberação de um administrador." });
     }
     if (action === "forgot") {
       await auth("recover", { email, redirect_to: appUrl });

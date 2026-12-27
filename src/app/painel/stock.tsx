@@ -11,7 +11,7 @@ import { errorMessage, send } from "../../lib/api-client";
 import { bottles, brDate, isLow, isoDate, labels, matches, money, plain, sum, wineImage, wineName, winePrice } from "../../lib/format";
 import { tablePdf } from "../../lib/pdf";
 import type { Wine } from "../../lib/types";
-import { BottlePhoto, CartControl, StockText } from "./bottle-parts";
+import { BottlePhoto, CartControl, LocationBadge, StockText } from "./bottle-parts";
 import { useAction, usePanel } from "./context";
 
 const SITUATIONS: Array<{ value: string; label: string; test: (wine: Wine) => boolean }> = [
@@ -22,10 +22,10 @@ const SITUATIONS: Array<{ value: string; label: string; test: (wine: Wine) => bo
   { value: "sem-foto", label: "Sem foto", test: (wine) => !wineImage(wine) },
 ];
 const SORTS: Record<string, { label: string; compare: (a: Wine, b: Wine) => number }> = {
-  nome: { label: "Nome (A–Z)", compare: (a, b) => a.name.localeCompare(b.name, "pt-BR") },
-  estoque: { label: "Maior estoque", compare: (a, b) => b.current_stock - a.current_stock },
   caro: { label: "Maior preço", compare: (a, b) => (winePrice(b) ?? -1) - (winePrice(a) ?? -1) },
   barato: { label: "Menor preço", compare: (a, b) => (winePrice(a) ?? 1e12) - (winePrice(b) ?? 1e12) },
+  estoque: { label: "Maior estoque", compare: (a, b) => b.current_stock - a.current_stock },
+  nome: { label: "Nome (A–Z)", compare: (a, b) => a.name.localeCompare(b.name, "pt-BR") },
 };
 
 function downloadCsv(wines: Wine[]) {
@@ -58,7 +58,7 @@ export function Stock() {
   const params = useSearchParams();
   const [query, setQuery] = useState("");
   const [type, setType] = useState("all");
-  const [sort, setSort] = useState("nome");
+  const [sort, setSort] = useState("caro");
   const [view, setView] = useState<"fotos" | "lista">("fotos");
   const location = params.get("adega") ?? "todas";
   const situation = SITUATIONS.find((item) => item.value === params.get("situacao")) ?? SITUATIONS[0];
@@ -78,7 +78,7 @@ export function Stock() {
   );
   const shown = base.filter((wine) => location === "todas" || wine.location === location).sort(SORTS[sort].compare);
   const places: string[] = [...ADEGA_LOCATIONS, ...(wines.some((wine) => wine.location === PENDING_LOCATION) ? [PENDING_LOCATION] : [])];
-  const groups = places.map((place) => ({ place, items: shown.filter((wine) => wine.location === place) })).filter((group) => group.items.length);
+  const all = location === "todas";
   const scope = `${location === "todas" ? "Todas as adegas" : location} · ${brDate(isoDate())}`;
 
   return (
@@ -129,18 +129,19 @@ export function Stock() {
         </Empty>
       )}
 
-      {groups.map(({ place, items }) => (
-        <section key={place} aria-label={place}>
+      {shown.length > 0 && (
+        <section aria-label={all ? "Todas as adegas" : location}>
           <div className="mb-3 flex items-baseline justify-between gap-3">
-            <h2 className="font-semibold">{place}</h2>
-            <span className="text-sm text-muted-foreground">{labels(items.length)} · {bottles(sum(items, (wine) => wine.current_stock))}</span>
+            <h2 className="font-semibold">{all ? "Todas" : location}</h2>
+            <span className="text-sm text-muted-foreground">{labels(shown.length)} · {bottles(sum(shown, (wine) => wine.current_stock))}</span>
           </div>
           {view === "fotos" ? (
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-5">
-              {items.map((wine) => (
+              {shown.map((wine) => (
                 <article key={wine.id} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card transition-[border-color,box-shadow] focus-within:border-primary/40 hover:border-primary/40 hover:shadow-md">
-                  <button type="button" onClick={() => openWine(wine.id)} className="flex flex-1 flex-col text-left focus-visible:outline-none">
+                  <button type="button" onClick={() => openWine(wine.id)} className="relative flex flex-1 flex-col text-left focus-visible:outline-none">
                     <BottlePhoto wine={wine} className="h-44 w-full rounded-none" />
+                    {all && <span className="absolute left-2 top-2"><LocationBadge location={wine.location} /></span>}
                     <span className="flex w-full flex-1 flex-col p-3">
                       <span className="line-clamp-2 text-sm font-semibold leading-snug">{wineName(wine)}</span>
                       <span className="mt-1 text-xs text-muted-foreground">{[wine.wine_type, winePrice(wine) !== null && money(winePrice(wine)!)].filter(Boolean).join(" · ") || "Sem tipo definido"}</span>
@@ -153,7 +154,7 @@ export function Stock() {
             </div>
           ) : (
             <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-              {items.map((wine) => (
+              {shown.map((wine) => (
                 <div key={wine.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2">
                   <button type="button" onClick={() => openWine(wine.id)} className="flex min-w-0 flex-1 basis-60 items-center gap-3 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                     <BottlePhoto wine={wine} className="h-12 w-9" />
@@ -162,6 +163,7 @@ export function Stock() {
                       <span className="block text-xs text-muted-foreground">{[wine.wine_type, wine.volume_ml && `${wine.volume_ml} ml`].filter(Boolean).join(" · ") || "Sem tipo definido"}</span>
                     </span>
                   </button>
+                  {all && <LocationBadge location={wine.location} />}
                   <span className="hidden w-28 text-right text-sm tabular-nums text-muted-foreground md:block">{winePrice(wine) !== null ? money(winePrice(wine)!) : "Sem preço"}</span>
                   <span className="w-32 text-sm sm:text-right"><StockText wine={wine} /></span>
                   {canOperate && <CartControl wine={wine} className="ml-auto w-48" />}
@@ -170,7 +172,7 @@ export function Stock() {
             </div>
           )}
         </section>
-      ))}
+      )}
 
       {cart.length > 0 && (
         <div className="fixed inset-x-4 bottom-4 z-30 mx-auto flex max-w-xl items-center gap-3 rounded-2xl border border-border bg-card p-3 pl-5 shadow-xl md:left-64">

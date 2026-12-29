@@ -32,7 +32,7 @@ export function OrderFields({ order, onChange }: { order: Order; onChange: (chan
           <Field label="OM destino"><Input list="om-usadas" maxLength={200} {...text("destination_unit")} /></Field>
           <Field label="OM transporte"><Input list="om-usadas" maxLength={200} {...text("transport_unit")} /></Field>
           <Field label="UG destino"><Input list="om-usadas" maxLength={200} {...text("destination_ug")} /></Field>
-          <Field label="Referência" wide><Input maxLength={300} placeholder="Motivo ou documento do pedido. Ex.: DIEx nº 123" {...text("reference")} /></Field>
+          <Field label="Referência" wide><Input maxLength={300} placeholder="Ex.: DIEx nº 123 ou o motivo" {...text("reference")} /></Field>
           <Field label="Observações da ordem" wide><Textarea rows={2} maxLength={3000} {...text("observations")} /></Field>
           <Field label="Lista de garrafas no PDF" wide>
             <Select value={order.model} onChange={(event) => onChange({ model: event.target.value as Order["model"] })}>

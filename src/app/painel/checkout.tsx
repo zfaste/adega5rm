@@ -12,7 +12,7 @@ import { supplyOrderPdf } from "../../lib/pdf";
 import type { OrderFields as Order, SupplyOrder } from "../../lib/types";
 import { BottlePhoto, LocationBadge } from "./bottle-parts";
 import { useAction, usePanel } from "./context";
-import { OrderFields } from "./order-fields";
+import { NOTE_PLACEHOLDER, OrderFields } from "./order-fields";
 
 type Finished = { title: string; total: number; order: SupplyOrder | null; items: Array<{ name: string; quantity: number }> };
 export const openPdf = (order: Order, items: Finished["items"]) =>
@@ -58,10 +58,9 @@ export function Checkout() {
     request_date: today,
     requesting_unit: "5ª RM",
     destination_unit: isTransfer ? "5ª RM" : destination,
-    transport_unit: "",
+    transport_unit: "5ª RM",
     destination_ug: "",
-    reference: isTransfer && target ? `Transferência para ${target}` : "",
-    observations: note,
+    observations: [isTransfer && target && `Transferência para ${target}.`, note].filter(Boolean).join(" "),
     model: cart.length > 12 ? "two" : "one",
     ...orderEdits,
   };
@@ -200,7 +199,7 @@ export function Checkout() {
               <datalist id="destinos">{destinations.map((item) => <option key={item} value={item} />)}</datalist>
             </Field>
           )}
-          <Field label="Observação"><Textarea rows={2} maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Opcional" /></Field>
+          <Field label="Observação"><Textarea rows={2} maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} placeholder={NOTE_PLACEHOLDER} /></Field>
         </Panel>
 
         <Panel className="space-y-4">

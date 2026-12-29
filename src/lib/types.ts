@@ -36,7 +36,6 @@ export type OrderFields = {
   destination_unit: string;
   transport_unit: string;
   destination_ug: string;
-  reference: string;
   observations: string;
   model: "one" | "two";
 };

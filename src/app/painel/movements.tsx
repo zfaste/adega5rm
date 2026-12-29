@@ -182,10 +182,9 @@ function OrderDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) 
         request_date: date,
         requesting_unit: "5ª RM",
         destination_unit: isTransfer ? "5ª RM" : entry.title,
-        transport_unit: "",
+        transport_unit: "5ª RM",
         destination_ug: "",
-        reference: isTransfer ? `Transferência para ${entry.title}` : "",
-        observations: entry.note ?? "",
+        observations: [isTransfer && `Transferência para ${entry.title}.`, entry.note].filter(Boolean).join(" "),
         model: entry.items.length > 12 ? "two" : "one",
       },
   );
@@ -212,7 +211,7 @@ function OrderDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) 
       }
     >
       <form id="order-form" onSubmit={submit}>
-        <OrderFields order={order} onChange={(change) => setOrder((current) => ({ ...current, ...change }))} />
+        <OrderFields withNote order={order} onChange={(change) => setOrder((current) => ({ ...current, ...change }))} />
       </form>
     </Modal>
   );

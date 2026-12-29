@@ -20,7 +20,7 @@ export default async function Painel() {
   const [allWines, movements, orders, shipments, updates] = await Promise.all([
     load<Wine>(`wines?select=id,name,vintage,wine_type,volume_ml,reference_price,unit_value,location,minimum_stock,current_stock,history_notes,image_url,image_path,archived_at&${own}&order=name.asc,vintage.asc`),
     load<MovementRecord>(`wine_movements?select=id,wine_id,kind,quantity,note,guide_reference,occurred_at&${own}&order=occurred_at.desc,id.asc`),
-    load<SupplyOrder>(`supply_orders?select=movement_id,order_number,order_year,request_date,requesting_unit,destination_unit,transport_unit,destination_ug,reference,observations,model&${own}&order=updated_at.desc`),
+    load<SupplyOrder>(`supply_orders?select=movement_id,order_number,order_year,request_date,requesting_unit,destination_unit,transport_unit,destination_ug,observations,model&${own}&order=updated_at.desc`),
     load<Shipment>(`shipment_followups?select=id,destination,contact,wine_quantity,spirit_quantity,status,transport,notes&deleted_at=is.null&${own}&order=created_at.desc`),
     load<ShipmentUpdate>(`shipment_updates?select=id,shipment_id,occurred_on,description&${own}&order=occurred_on.desc,created_at.desc`),
   ]);

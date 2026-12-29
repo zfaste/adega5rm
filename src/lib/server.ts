@@ -64,7 +64,6 @@ export function parseOrder(data: Record<string, unknown>): OrderFields {
     destination_unit: text(data.destination_unit),
     transport_unit: text(data.transport_unit),
     destination_ug: text(data.destination_ug),
-    reference: text(data.reference),
     observations: text(data.observations),
     model: text(data.model) as OrderFields["model"],
   };
@@ -73,7 +72,7 @@ export function parseOrder(data: Record<string, unknown>): OrderFields {
   if (
     !Number.isInteger(order.order_year) || order.order_year < 2000 || order.order_year > 2100 ||
     !/^\d{4}-\d{2}-\d{2}$/.test(order.request_date) || !["one", "two"].includes(order.model) ||
-    units.some((unit) => unit.length > 200) || order.reference.length > 300 || order.observations.length > 3000
+    units.some((unit) => unit.length > 200) || order.observations.length > 3000
   ) throw new UserError("Confira os campos da ordem de fornecimento.");
   return order;
 }

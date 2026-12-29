@@ -60,7 +60,7 @@ export async function supplyOrderPdf(order: OrderFields, source: Array<{ name: s
   const meta = [
     ["Data solicitação:", brDate(order.request_date), "OM solicitante:", order.requesting_unit],
     ["OM destino:", order.destination_unit, "OM transporte:", order.transport_unit],
-    ["UG destino:", order.destination_ug, "Referência:", order.reference],
+    ["UG destino:", order.destination_ug],
   ];
   const metaWidths = [34, 53, 34, 53];
   for (const row of meta) {
@@ -91,7 +91,7 @@ export async function supplyOrderPdf(order: OrderFields, source: Array<{ name: s
       pdf.rect(x, y, width - quantityWidth, 7.5, "FD");
       pdf.rect(x + width - quantityWidth, y, quantityWidth, 7.5, "FD");
       font(pdf, 9, true);
-      pdf.text("RÓTULO", x + 2, y + 5);
+      pdf.text("RÓTULO", x + (width - quantityWidth) / 2, y + 5, { align: "center" });
       pdf.text("QUANT", x + width - quantityWidth / 2, y + 5, { align: "center" });
     }
     y += 7.5;
